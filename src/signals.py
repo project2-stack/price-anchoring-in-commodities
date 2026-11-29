@@ -68,9 +68,14 @@ if __name__ == "__main__":
     signal.to_csv(processed / "value_signal_monthly.csv")
     weights.to_csv(processed / "positions_monthly.csv")
 
+    full = weights[(weights != 0).any(axis=1)]
+    if full.empty:
+        coverage = signal.notna().sum().to_string()
+        raise RuntimeError(
+            "No month has a signal for enough contracts to form the portfolio. "
+            "Months with a signal, by contract:\n" + coverage)
     latest = signal.dropna(how="all").index.max()
-    first = weights[(weights != 0).any(axis=1)].index.min()
-    print(f"First month with a full portfolio: {first:%Y-%m}")
+    print(f"First month with a full portfolio: {full.index.min():%Y-%m}")
     print(f"Signal and position at {latest:%Y-%m}:")
     print(pd.DataFrame({"signal": signal.loc[latest], "weight": weights.loc[latest]})
           .sort_values("signal", ascending=False).round(3).to_string())

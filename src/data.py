@@ -13,6 +13,7 @@ Run from the repository root:
 from __future__ import annotations
 
 import io
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -49,27 +50,60 @@ def fetch_fred(series_id: str, raw_dir: str | Path, refresh: bool = False) -> pd
     return values.dropna().rename(series_id)
 
 
+def download_close(ticker: str, start: str, end: str | None,
+                   attempts: int = 4) -> pd.Series:
+    """Daily closing prices for one ticker, retrying if Yahoo Finance refuses.
+
+    Yahoo Finance sometimes limits requests from shared servers such as
+    GitHub's. yfinance then returns an empty table without raising an error,
+    so an empty result is treated as a failure and retried after a pause.
+    """
+    import yfinance as yf
+
+    for attempt in range(1, attempts + 1):
+        try:
+            hist = yf.Ticker(ticker).history(start=start, end=end, auto_adjust=False)
+        except Exception as err:  # network errors and rate limits
+            print(f"  {ticker}: attempt {attempt} failed ({err})")
+            hist = pd.DataFrame()
+        if not hist.empty and "Close" in hist:
+            close = hist["Close"]
+            close.index = pd.to_datetime(close.index).tz_localize(None).normalize()
+            return close.rename(ticker)
+        time.sleep(10 * attempt)
+    return pd.Series(dtype=float, name=ticker)
+
+
 def fetch_futures(contracts: dict[str, str], start: str, end: str | None,
                   raw_dir: str | Path, refresh: bool = False,
                   cache_name: str = "futures_daily.csv") -> pd.DataFrame:
-    """Daily closing prices, one column per name in `contracts`."""
+    """Daily closing prices, one column per name in `contracts`.
+
+    Raises an error if any ticker returns no data, so that a failed download
+    stops the pipeline at this step and is not discovered later.
+    """
     cache = Path(raw_dir) / cache_name
     if cache.exists() and not refresh:
         prices = pd.read_csv(cache, index_col=0, parse_dates=True)
-        missing = set(contracts) - set(prices.columns)
-        if not missing:
+        if set(contracts) <= set(prices.columns) and prices[list(contracts)].notna().any().all():
             return prices[list(contracts)]
-        # A contract was added to config.yaml: download everything again.
 
-    import yfinance as yf
+    columns = {}
+    for name, ticker in contracts.items():
+        close = download_close(ticker, start, end)
+        if close.empty:
+            continue
+        columns[name] = close
+        print(f"  {name} ({ticker}): {close.index.min():%Y-%m-%d} to "
+              f"{close.index.max():%Y-%m-%d}, {len(close)} days")
 
-    tickers = list(contracts.values())
-    raw = yf.download(tickers, start=start, end=end, auto_adjust=False,
-                      progress=False)["Close"]
-    if isinstance(raw, pd.Series):
-        raw = raw.to_frame(tickers[0])
-    names = {ticker: name for name, ticker in contracts.items()}
-    prices = raw.rename(columns=names)[list(contracts)]
+    missing = [f"{n} ({t})" for n, t in contracts.items() if n not in columns]
+    if missing:
+        raise RuntimeError(
+            "No data returned for: " + ", ".join(missing) + ". Yahoo Finance may be "
+            "limiting requests. Wait a few minutes and run the workflow again.")
+
+    prices = pd.DataFrame(columns).sort_index()
     cache.parent.mkdir(parents=True, exist_ok=True)
     prices.to_csv(cache)
     return prices
