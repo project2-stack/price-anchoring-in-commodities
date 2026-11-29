@@ -9,7 +9,7 @@ Investors anchor their expectations to the price levels they have observed over 
 ## Construction
 
 - **Universe:** WTI crude oil, natural gas, gold, copper, corn, and soybeans. The contract list is defined in `config.yaml`, so further commodities can be added without changes to the code.
-- **Signal:** the logarithm of the average price five years earlier divided by the current price. A high value indicates a cheap contract.
+- **Signal:** the logarithm of the average price over the year centred five years earlier (months t−66 to t−54) divided by the current price. A high value indicates a cheap contract. Averaging over a year keeps a single unusual month from deciding the signal. The signal at the end of each month sets the positions held in the following month.
 - **Portfolio:** a long position in the three cheapest contracts and a short position in the three most expensive, with equal weights.
 - **Rebalancing:** monthly.
 - **Collateral:** the cash collateral behind each position earns the three-month Treasury bill rate.
@@ -28,7 +28,7 @@ Each series is standardised with an expanding window, so the value of the index 
 
 ## Common design
 
-- **Sample period:** January 2010 to the most recent available month. The signal requires five years of prior prices, so price data begins in 2005.
+- **Sample period:** January 2010 to the most recent available month. The signal requires five and a half years of prior prices. Price data begins in 2005, so the first full portfolio is formed in mid-2010.
 - **Transaction costs:** 10 basis points per unit of turnover.
 - **Metrics:** annual return, volatility, Sharpe ratio, maximum drawdown, and correlation with the S&P 500.
 

@@ -33,7 +33,7 @@ contracts:
 
 signal:
   lookback_years: 5
-  window_months: 6           # average price around the five-year point
+  window_months: 6           # average over months t-66 to t-54 (the year around five years ago)
 
 portfolio:
   n_long: 3
