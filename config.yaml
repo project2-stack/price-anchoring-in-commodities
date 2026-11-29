@@ -22,6 +22,7 @@ sentiment:
   low_tercile: 0.333
 
 collateral_rate: "DTB3"      # three-month Treasury bill, FRED
+equity_index: "SPY"          # S&P 500, for correlation with equities
 
 contracts:
   crude_oil: "CL=F"

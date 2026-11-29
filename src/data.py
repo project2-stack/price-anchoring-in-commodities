@@ -50,9 +50,10 @@ def fetch_fred(series_id: str, raw_dir: str | Path, refresh: bool = False) -> pd
 
 
 def fetch_futures(contracts: dict[str, str], start: str, end: str | None,
-                  raw_dir: str | Path, refresh: bool = False) -> pd.DataFrame:
-    """Daily settlement prices for each contract, one column per commodity."""
-    cache = Path(raw_dir) / "futures_daily.csv"
+                  raw_dir: str | Path, refresh: bool = False,
+                  cache_name: str = "futures_daily.csv") -> pd.DataFrame:
+    """Daily closing prices, one column per name in `contracts`."""
+    cache = Path(raw_dir) / cache_name
     if cache.exists() and not refresh:
         prices = pd.read_csv(cache, index_col=0, parse_dates=True)
         missing = set(contracts) - set(prices.columns)
@@ -122,8 +123,14 @@ def build_dataset(cfg: dict, refresh: bool = False) -> dict[str, pd.DataFrame]:
         fetch_fred(series["consumer_sentiment"], raw_dir, refresh),
         fetch_fred(series["vix"], raw_dir, refresh),
     )
+    # The S&P 500 is used only to measure how closely the portfolio moves
+    # with equities, so a price series without dividends is sufficient.
+    equity = fetch_futures({"sp500": cfg["equity_index"]}, start, end, raw_dir,
+                           refresh, cache_name="equity_daily.csv")
+    equity_returns = equity.resample("ME").last().pct_change(fill_method=None)
+
     return {"prices": prices, "tbill": tbill.to_frame(),
-            "sentiment_inputs": sentiment_inputs}
+            "sentiment_inputs": sentiment_inputs, "equity_returns": equity_returns}
 
 
 def save_dataset(data: dict[str, pd.DataFrame], processed_dir: str | Path) -> None:
@@ -138,5 +145,6 @@ if __name__ == "__main__":
     dataset = build_dataset(config)
     save_dataset(dataset, config["paths"]["processed"])
     for name, frame in dataset.items():
-        print(f"{name}: {frame.index.min():%Y-%m} to {frame.index.max():%Y-%m}, "
+        valid = frame.dropna(how="all")
+        print(f"{name}: {valid.index.min():%Y-%m} to {valid.index.max():%Y-%m}, "
               f"{frame.shape[1]} columns")

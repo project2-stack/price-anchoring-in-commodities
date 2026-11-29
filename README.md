@@ -12,7 +12,8 @@ Investors anchor their expectations to the price levels they have observed over 
 - **Signal:** the logarithm of the average price over the year centred five years earlier (months t−66 to t−54) divided by the current price. A high value indicates a cheap contract. Averaging over a year keeps a single unusual month from deciding the signal. The signal at the end of each month sets the positions held in the following month.
 - **Portfolio:** a long position in the three cheapest contracts and a short position in the three most expensive, with equal weights.
 - **Rebalancing:** monthly.
-- **Collateral:** the cash collateral behind each position earns the three-month Treasury bill rate.
+- **Collateral:** a futures position requires only margin, so the capital behind the portfolio is held as collateral and earns the three-month Treasury bill rate. The monthly return is the Treasury bill return plus the weighted change in futures prices, less transaction costs.
+- **Costs:** positions are reset to their target weights each month, and costs are charged on the change in target weights.
 - **Benchmark:** an equal-weighted long position in all contracts.
 
 ## Hypothesis
@@ -30,7 +31,7 @@ Each series is standardised with an expanding window, so the value of the index 
 
 - **Sample period:** January 2010 to the most recent available month. The signal requires five and a half years of prior prices. Price data begins in 2005, so the first full portfolio is formed in mid-2010.
 - **Transaction costs:** 10 basis points per unit of turnover.
-- **Metrics:** annual return, volatility, Sharpe ratio, maximum drawdown, and correlation with the S&P 500.
+- **Metrics:** annual return, volatility, Sharpe ratio, maximum drawdown, and correlation with the S&P 500. Each portfolio is measured over the months in which it is held, and the number of months is reported with the results.
 
 ## Repository structure
 
@@ -56,6 +57,7 @@ price-anchoring-in-commodities/
 
 - **Futures prices:** Yahoo Finance continuous contracts, through the `yfinance` package.
 - **Treasury bill rate and sentiment inputs:** Federal Reserve Economic Data (FRED).
+- **S&P 500:** the SPY exchange-traded fund from Yahoo Finance, used to measure the correlation of each portfolio with equities.
 
 ## Known limitations
 
