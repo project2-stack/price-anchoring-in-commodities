@@ -1,0 +1,40 @@
+# All model parameters live here, so that no rule is tuned after seeing results.
+# To study more commodities, add contracts to the list below.
+
+paths:
+  raw: "data/raw"
+  processed: "data/processed"
+
+sample:
+  start: "2010-01-01"
+  price_start: "2005-01-01"  # five years of history for the signal
+  end: null                  # null = most recent available month
+
+costs:
+  transaction_bps: 10        # per unit of turnover
+
+sentiment:
+  fred_series:
+    consumer_sentiment: "UMCSENT"
+    vix: "VIXCLS"
+  high_tercile: 0.667
+  low_tercile: 0.333
+
+collateral_rate: "DTB3"      # three-month Treasury bill, FRED
+
+contracts:
+  crude_oil: "CL=F"
+  natural_gas: "NG=F"
+  gold: "GC=F"
+  copper: "HG=F"
+  corn: "ZC=F"
+  soybeans: "ZS=F"
+
+signal:
+  lookback_years: 5
+  window_months: 6           # average price around the five-year point
+
+portfolio:
+  n_long: 3
+  n_short: 3
+  rebalance: "monthly"
